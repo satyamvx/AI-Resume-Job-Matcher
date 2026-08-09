@@ -1,0 +1,12 @@
+import { Router } from 'express';
+import { body } from 'express-validator';
+import { createJob, deleteJob, getJob, listJobs, rankedMatches, updateJob } from '../controllers/jobController.js';
+import { protect } from '../middleware/authMiddleware.js';
+import { allowRoles } from '../middleware/roleMiddleware.js';
+const router = Router();
+const rules = [body('title').trim().isLength({ min: 2 }).withMessage('Title is required'), body('description').trim().isLength({ min: 20 }).withMessage('Description must be at least 20 characters'), body('requiredSkills').isArray({ min: 1 }).withMessage('Provide at least one required skill'), body('experienceLevel').isIn(['entry', 'mid', 'senior', 'lead'])];
+router.get('/', protect, listJobs);
+router.get('/matches', protect, allowRoles('candidate'), rankedMatches);
+router.post('/', protect, allowRoles('recruiter'), rules, createJob);
+router.route('/:id').get(protect, getJob).put(protect, allowRoles('recruiter'), rules, updateJob).delete(protect, allowRoles('recruiter'), deleteJob);
+export default router;

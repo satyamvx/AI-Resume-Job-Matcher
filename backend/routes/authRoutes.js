@@ -1,0 +1,10 @@
+import { Router } from 'express';
+import { body } from 'express-validator';
+import { login, me, refresh, register } from '../controllers/authController.js';
+import { protect } from '../middleware/authMiddleware.js';
+const router = Router();
+router.post('/register', [body('name').trim().isLength({ min: 2 }).withMessage('Name must be at least 2 characters'), body('email').isEmail().withMessage('A valid email is required'), body('password').isLength({ min: 8 }).withMessage('Password must be at least 8 characters'), body('role').isIn(['candidate', 'recruiter']).withMessage('Role must be candidate or recruiter')], register);
+router.post('/login', [body('email').isEmail(), body('password').notEmpty()], login);
+router.post('/refresh', [body('refreshToken').notEmpty()], refresh);
+router.get('/me', protect, me);
+export default router;

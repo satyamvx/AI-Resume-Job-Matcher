@@ -1,0 +1,10 @@
+import { Router } from 'express';
+import { getMyResume, uploadResume } from '../controllers/resumeController.js';
+import { protect } from '../middleware/authMiddleware.js';
+import { allowRoles } from '../middleware/roleMiddleware.js';
+import { uploadResume as upload } from '../middleware/uploadMiddleware.js';
+const router = Router();
+router.use(protect, allowRoles('candidate'));
+router.route('/me').get(getMyResume);
+router.post('/', upload, uploadResume);
+export default router;

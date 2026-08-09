@@ -1,0 +1,12 @@
+import { Router } from 'express';
+import { body } from 'express-validator';
+import { applyToJob, jobApplicants, myApplications, updateStatus } from '../controllers/applicationController.js';
+import { protect } from '../middleware/authMiddleware.js';
+import { allowRoles } from '../middleware/roleMiddleware.js';
+const router = Router();
+router.use(protect);
+router.post('/', allowRoles('candidate'), [body('jobId').isMongoId().withMessage('A valid job ID is required')], applyToJob);
+router.get('/my', allowRoles('candidate'), myApplications);
+router.get('/job/:jobId', allowRoles('recruiter'), jobApplicants);
+router.patch('/:id/status', allowRoles('recruiter'), [body('status').isIn(['pending', 'shortlisted', 'rejected']).withMessage('Invalid status')], updateStatus);
+export default router;

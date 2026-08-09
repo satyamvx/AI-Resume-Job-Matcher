@@ -1,0 +1,11 @@
+import { validationResult } from 'express-validator';
+import jwt from 'jsonwebtoken';
+import User from '../models/User.js';
+import { createTokenPair } from '../utils/generateToken.js';
+import { env } from '../config/env.js';
+const validation = (req) => { const errors = validationResult(req); if (!errors.isEmpty()) throw Object.assign(new Error(errors.array()[0].msg), { statusCode: 400 }); };
+const respondWithTokens = async (res, user) => { const tokens = createTokenPair(user); user.refreshToken = tokens.refreshToken; await user.save(); res.status(200).json({ user: { id: user._id, name: user.name, email: user.email, role: user.role }, ...tokens }); };
+export const register = async (req, res, next) => { try { validation(req); const { name, email, password, role } = req.body; if (await User.exists({ email })) return res.status(409).json({ message: 'Email is already registered' }); const user = await User.create({ name, email, password, role }); await respondWithTokens(res, user); } catch (error) { next(error); } };
+export const login = async (req, res, next) => { try { validation(req); const user = await User.findOne({ email: req.body.email }).select('+password'); if (!user || !(await user.comparePassword(req.body.password))) return res.status(401).json({ message: 'Invalid email or password' }); await respondWithTokens(res, user); } catch (error) { next(error); } };
+export const refresh = async (req, res, next) => { try { const { refreshToken } = req.body; if (!refreshToken) return res.status(400).json({ message: 'Refresh token is required' }); const decoded = jwt.verify(refreshToken, env.jwtSecret); const user = await User.findById(decoded.id).select('+refreshToken'); if (!user || user.refreshToken !== refreshToken) return res.status(401).json({ message: 'Invalid refresh token' }); await respondWithTokens(res, user); } catch (error) { next(Object.assign(new Error('Invalid or expired refresh token'), { statusCode: 401 })); } };
+export const me = (req, res) => res.json({ user: { id: req.user._id, name: req.user.name, email: req.user.email, role: req.user.role } });
